@@ -1,7 +1,7 @@
 # Canvas & Care
 
-Java + JDBC + MySQL application for inventory management of Amazon
-supplements with GUI.
+Java + JDBC + MySQL inventory management with Swing GUI.
+Built with the DAO design pattern.
 
 ## Project structure
 
@@ -11,10 +11,13 @@ canvas-care/
 │   ├── 01_create_tables.sql
 │   └── 02_seed_data.sql
 ├── diagramas/
-├── src/
-│   ├── BLL/    entities, services, password hashing
-│   ├── DLL/    JDBC connection, repositories
-│   └── GUI/    Main, Swing frames
+├── src/main/java/
+│   ├── Main.java
+│   ├── model/      entities
+│   ├── dao/        DAO interfaces and implementations
+│   ├── db/         DatabaseConfig, DatabaseConnection
+│   ├── service/    business logic + password hashing
+│   └── ui/         Swing windows
 ├── pom.xml
 └── README.md
 ```
@@ -30,22 +33,20 @@ canvas-care/
 
 ### 1) Start MySQL server
 
-| Setting       | Value                   |
-|---------------|-------------------------|
-| Host          | 127.0.0.1               |
-| Port          | 3306 (or 8889)          |
-| Root user     | root                    |
-| Root password | root                    |
+| Setting       | Value             |
+|---------------|-------------------|
+| Host          | 127.0.0.1         |
+| Port          | 3306 (or 8889)    |
+| Root user     | root              |
+| Root password | root              |
 
-### 2) Open phpMyAdmin or CLI
+### 2) Load the schema and data
 
-In phpMyAdmin:
-1. Click the SQL tab.
-2. Open `db/01_create_tables.sql`, copy all its content, paste it in the
-   SQL field and click Go.
-3. Repeat with `db/02_seed_data.sql`.
+In phpMyAdmin click the SQL tab, paste the content of
+`db/01_create_tables.sql` and run it. Then do the same with
+`db/02_seed_data.sql`.
 
-Or via the command line:
+Or from the command line:
 
 ```bash
 export PATH="/Applications/MAMP/Library/bin:$PATH"
@@ -55,21 +56,14 @@ mysql -u root -proot -h 127.0.0.1 -P 3306 < db/02_seed_data.sql
 
 ## Building and running
 
-### Build
-
 ```bash
 mvn clean package
-```
-
-This produces `target/canvas-care.jar`.
-
-### Run the GUI
-
-```bash
 java -jar target/canvas-care.jar
 ```
 
-A login window opens. Use one of the test users:
+The entry point is the class `Main` (default package).
+
+A login window opens. Test users:
 
 | Username  | Password   | Role     |
 |-----------|------------|----------|
@@ -77,46 +71,40 @@ A login window opens. Use one of the test users:
 | operator  | op123      | OPERATOR |
 | auditor   | audit123   | AUDITOR  |
 
-### Change the database settings
-
-```bash
-DB_HOST=127.0.0.1 \
-DB_PORT=8889 \
-DB_NAME=canvascare \
-DB_USER=root \
-DB_PASSWORD=root \
-java -jar target/canvas-care.jar
-```
-
-Defaults:
-
-| Variable      | Default            |
-|---------------|--------------------|
-| DB_HOST       | localhost          |
-| DB_PORT       | 3306               |
-| DB_NAME       | canvascare         |
-| DB_USER       | root               |
-| DB_PASSWORD   | root               |
-
-## Testing CRUD
-
-Log in as `admin`:
-
-- Products: New, Edit, Delete, Refresh.
-- Categories: New, Edit, Delete, Refresh.
-- Purchase orders: New (supplier + first line), Details, Delete.
-- Stock: Show consolidated stock, Update PREP, Update Amazon.
-- Alerts: Evaluate now, Mark addressed.
-- Users (admin only): New, Edit, Delete.
-
-To verify in phpMyAdmin: open the `canvascare` database and browse the
-table that was changed.
-
 ## Roles
 
 - ADMIN: everything, including user management.
 - OPERATOR: products, categories, purchase orders, stock, alerts.
 - AUDITOR: read-only access.
+
+## How the DAO pattern is applied
+
+Each entity has a DAO interface in `dao/` (e.g. `UserDAO`) and a JDBC
+implementation `UserDAOImpl`. The DAOs expose:
+
+- `findAll()`
+- `findById(int id)`
+- `create(...)`
+- `update(...)`
+- `delete(int id)`
+
+SQL lives only inside the `*DAOImpl` classes. The Swing windows do not
+contain SQL: they call services (`service/`), and services call DAOs.
+
+## Testing CRUD
+
+Log in as `admin`:
+
+- Products → New / Edit / Delete / Refresh. The JTable refreshes after
+  each operation.
+- Categories → same.
+- Purchase orders → New (supplier + first line), Details, Delete.
+- Stock → Show consolidated quantity, Update PREP, Update Amazon.
+- Alerts → Evaluate now, Mark addressed.
+- Users (admin only) → New / Edit / Delete.
+
+To verify in phpMyAdmin, open the `canvascare` database and browse the
+table that was changed.
 
 ## Database schema
 
